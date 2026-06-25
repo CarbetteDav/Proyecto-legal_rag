@@ -1,0 +1,57 @@
+# ============================================================
+#  RAG Jurídico — Configuración Central
+#  Gemma 4 + Ollama + Qdrant
+#  MacBook Air M5 · 16 GB RAM
+# ============================================================
+
+extractor:
+  pdf_engine: "pdfplumber"       # alternativa: pypdf
+  docx_engine: "python-docx"
+  url_timeout: 30
+  max_pages: 0                   # 0 = sin límite
+  streaming_threshold: 200       # páginas; activar streaming si el PDF supera este valor
+
+ollama:
+  base_url: "http://localhost:11434"
+  model: "gemma3"
+  temperature: 0.1
+  top_p: 0.9
+  repeat_penalty: 1.15
+  num_ctx: 8192
+  num_predict_short: 512         # consultas directas
+  num_predict_long: 2048         # análisis complejos
+  stop_tokens:
+    - "<end_of_turn>"
+    - "<eos>"
+  context_reserve_tokens: 500   # tokens reservados para instrucción + respuesta
+
+qdrant:
+  host: "localhost"
+  port: 6333
+  collection: "legal_rag"
+  vector_size: 768               # sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+  distance: "Cosine"
+
+embeddings:
+  model: "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+  layers: [1, 2, 3, 4]          # capas independientes por chunk
+
+reranking:
+  weight_cosine: 0.4
+  weight_bm25: 0.4
+  weight_kg: 0.2
+  top_k_retrieval: 20           # chunks recuperados antes del reranking
+  top_k_final: 3                # chunks entregados a Gemma 4
+
+cache:
+  base_path: "~/.cache/legal_rag"
+  max_size_gb: 5
+  policy: "lru"
+
+corpus:
+  base_path: "./corpus"          # relativo a la raíz del proyecto
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  reload: false
