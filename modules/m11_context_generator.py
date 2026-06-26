@@ -195,8 +195,8 @@ def generar_contexto(
     Returns:
         (bloque_contexto: str, chunks_seleccionados: list[dict])
     """
-    top_k = CFG_RANK["top_k_retrieval"]
-    top_k_final = CFG_RANK["top_k_final"]
+    top_k = CFG.get("retrieval", {}).get("top_k_retrieval", 20)
+    top_k_final = CFG.get("retrieval", {}).get("top_k_final", 3)
 
     # Nivel 1: Vector search con filtros
     chunks = buscar_vectorial(query, estado, nomenclatura, materia, top_k)

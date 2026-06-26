@@ -63,7 +63,7 @@ def construir_prompt(consulta: str, contexto: str, num_predict: int = None) -> d
     Ollama no aplica la plantilla por defecto con prompts en crudo.
     """
     num_ctx = CFG["num_ctx"]
-    reserva = CFG["context_reserve_tokens"]
+    reserva = CFG.get("context_reserve_tokens", 512)
 
     contexto_safe = truncar_contexto(contexto, num_ctx, reserva)
 

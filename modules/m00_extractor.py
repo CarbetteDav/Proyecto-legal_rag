@@ -225,7 +225,49 @@ def ingestar(
         "articulos":      articulos
     }
 
+    # AI: Generar embeddings e ingestar en la colección Qdrant
+    try:
+        from m11_context_generator import get_embedder, get_qdrant
+        from qdrant_client.models import PointStruct
+        import uuid
+
+        embedder = get_embedder()
+        qdrant_client = get_qdrant()
+        full_config = _load_config()
+        collection_name = full_config["qdrant"]["collection"]
+
+        points = []
+        for art in articulos:
+            text_to_embed = f"{art['encabezado']}\n{art['texto']}"
+            vector = embedder.encode(text_to_embed).tolist()
+            
+            # AI: Generar un ID único determinista para el punto usando el hash del documento y el número de artículo
+            point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"{doc_hash}_{art['articulo']}"))
+            
+            payload = {
+                "doc_hash": doc_hash,
+                "nombre": nombre,
+                "nomenclatura": nomenclatura or "DESCONOCIDO",
+                "estado": estado or "federal",
+                "articulo": art["articulo"],
+                "materia": materia or "",
+                "vigencia": "Vigente",  # AI: guardado como 'Vigente' para cumplir con el filtro de m11_context_generator
+                "nivel_normativo": tipo_doc or "Ley",
+                "relaciones": "N/A",
+                "kg_depth": 0,
+                "texto": art["texto"]
+            }
+            points.append(PointStruct(id=point_id, vector=vector, payload=payload))
+
+        if points:
+            qdrant_client.upsert(collection_name=collection_name, points=points)
+            print(f"[Extractor/Qdrant] Ingestados {len(points)} artículos en Qdrant con éxito")
+    except Exception as qe:
+        print(f"[Extractor/Qdrant] Error crítico al subir vectores a Qdrant: {qe}")
+        raise RuntimeError(f"Error al indexar en Qdrant: {str(qe)}")
+
     save_document(doc_hash, estructura)
     clear_progress(doc_hash)
     print(f"[Extractor] Completado: {len(articulos)} artículos extraídos")
     return estructura
+

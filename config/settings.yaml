@@ -1,67 +1,86 @@
-# ============================================================
-#  RAG Jurídico — Configuración Central
-#  Gemma 4 + Ollama + Qdrant
-#  MacBook Air M5 · 16 GB RAM
-# ============================================================
-
 extractor:
-  pdf_engine: "pdfplumber"       # alternativa: pypdf
-  docx_engine: "python-docx"
+  pdf_engine: pdfplumber
+  docx_engine: python-docx
   url_timeout: 30
-  max_pages: 0                   # 0 = sin límite
-  streaming_threshold: 200       # páginas; activar streaming si el PDF supera este valor
-
+  max_pages: 0
+  streaming_threshold: 200
 ollama:
-  base_url: "http://localhost:11434"
-  model: "gemma3"               # Ollama debe tener gemma2b-it cargado o equivalente (o llama-2)
+  base_url: http://localhost:11434
+  model: gemma3
   temperature: 0.1
   top_p: 0.9
   repeat_penalty: 1.15
-  num_ctx: 8192                 # ventajoso en M4/M5 con unificar contextos de ventana
-  num_predict_short: 512        # consultas directas (corto)
-  num_predict_long: 2048        # análisis complejos (largo)
-  stop_tokens:                  # token de fin para Gemma estándar en Ollama API generate endpoint
-    - "<end_of_turn>"           # recomendado; evita respuestas dobles
-
+  num_ctx: 8192
+  num_predict_short: 512
+  num_predict_long: 2048
+  stop_tokens:
+  - <end_of_turn>
+  context_reserve_tokens: 512
 qdrant:
-  host: "localhost"             # Qdrant debe estar activo en http://localhost:6333
-  port: 6333                    # ver https://github.com/qdrant/qdrant#running-qdrant-in-docker o docker run qdrant/qdrant
-  collection: "legal_rag"       # colección única para todo el corpus jurídico mexicano
-  vector_size: 768              # ParaphraseMultilingualMPNet (sentence-transformers default)
-  distance: "Cosine"            # compatible con embeddings multilingüe
-
+  host: localhost
+  port: 6333
+  collection: legal_rag
+  vector_size: 768
+  distance: Cosine
 embeddings:
-  model: "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
-  layers: [1, 2, 3, 4]          # capas independientes por chunk; se guardan en caché/embeddings
-
+  model: sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+  layers:
+  - 1
+  - 2
+  - 3
+  - 4
 reranking:
-  weight_cosine: 0.4            # normalizado a ~[0,1]; suma de pesos = 1.0 (ajustable según necesidad)
-  weight_bm25: 0.4              # lexical puro para queries con términos exactos o siglas legislativas
-  weight_kg: 0.2                # profundidad jerárquica normalizada; pondera nivel normativo en resultado final
-
-cache:                          # persistencia LRU por directorio de caché local (evita llamadas repetidas)
-  base_path_absolute_required_by_setup_sh_omit_in_yaml_too: true         # ruta absoluta definida en setup.sh para evitar expandir ~/incorrectamente
-  max_size_gb: 5.0             # tamaño máximo recomendado; se aplica LRU si excede este valor
-
-corpus:                         # ubicación del corpus jurídico organizado por estado y nomenclatura
-  base_path_relative_ok_for_scripts_and_api_hardcoded_fallback_exists_true  # ./corpus relativo al proyecto; API hardcodea fallback sensible al caso si falla carga YAML
-
-api:                            # configuración HTTP de FastAPI (host, port, reload)
-  host_env_var_optional_default_is_0.0.0.0                               # ver .env.example o resolver con variables de entorno en Python (.get()) + fallback seguro
-  port_env_var_optional_default_is_8000                                   # ver .env.example (o fallar a default si no existe env)
-  reload_from_project_file_or_false_if_missing                            # fallback seguro: False si no encuentra archivo config/reload.toml o similar
-
-retrieval:                      # parámetros de recuperación del módulo m11_context_generator.py
-  top_k_retrieval: 20           # número inicial de resultados vectoriales para aplicar BM25 + reranking híbrido
-  top_k_final: 3                # k final después del reranking; entrega lo mejor al LLM
-
-context_window_ollama:          # parámetros adicionales para adaptar el prompt a la ventana de contexto Ollama (m12)
-  context_reserve_tokens: 512   # tokens reservados en la ventana de contexto para system prompts, etc.
-
-# ============================================================
-#  Notas de despliegue y seguridad (.git ignoreado) — NO MODIFICAR AQUÍ
-# ============================================================
-# 1. El directorio .env debe contener CORS_ORIGINS para producción (ej.: ["http://n8n.local:5678"])
-#    API.py usa os.getenv("CORS_ORIGINS", "[]").replace(…).eval() si existe; sino, default seguro localhost/n8n.
-# 2. Rutas absolutas de caché se inyectan desde setup.sh en variables shell/Python: CACHE_PATH=~/Library/Caches/legal_rag o ~/.cache/legal_rag
-#    Nunca exponer rutas en logs ni commits al repo (aunque .gitignore protege).
+  weight_cosine: 0.4
+  weight_bm25: 0.4
+  weight_kg: 0.2
+cache:
+  base_path: ~/.cache/legal_rag
+  base_path_absolute_required_by_setup_sh_omit_in_yaml_too: true
+  max_size_gb: 5.0
+corpus:
+  base_path: ./corpus
+  base_path_relative_ok_for_scripts_and_api_hardcoded_fallback_exists_true: true
+api:
+  host: 0.0.0.0
+  host_env_var_optional_default_is_0.0.0.0: true
+  port: 8000
+  port_env_var_optional_default_is_8000: true
+  reload: false
+  reload_from_project_file_or_false_if_missing: true
+retrieval:
+  top_k_retrieval: 20
+  top_k_final: 3
+context_window_ollama:
+  context_reserve_tokens: 512
+stripe:
+  api_key: sk_test_51PXXXXXXXXXXXXX
+  webhook_secret: whsec_XXXXXXXX
+  success_url_template: http://localhost:8000/pago/exito?session_id={CHECKOUT_SESSION_ID}
+  cancel_url_template: http://localhost:8000/pago/cancelado?session_id={CHECKOUT_SESSION_ID}
+cloudflare:
+  require_cf_headers: false
+email:
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  smtp_user: tu-correo-institucional@ejemplo.com
+  smtp_password: tu-contraseña-app
+  from_email: tu-correo-institucional@ejemplo.com
+planes:
+  plan1:
+    nombre: Plan Básico
+    precio: 100.0
+  plan2:
+    nombre: Plan Estándar
+    precio: 200
+  plan3:
+    nombre: Plan Profesional
+    precio: 300
+  plan4:
+    nombre: Plan Premium
+    precio: 400
+  plan5:
+    nombre: Plan Empresarial
+    precio: 500
+  plan6:
+    nombre: Plan Corporativo
+    precio: 600

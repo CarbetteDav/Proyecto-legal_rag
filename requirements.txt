@@ -26,3 +26,5 @@ pydantic==2.7.1
 pyyaml==6.0.1
 tqdm==4.66.4
 hashlib2==1.0.0
+stripe
+
