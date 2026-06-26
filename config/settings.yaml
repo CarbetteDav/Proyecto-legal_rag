@@ -13,45 +13,55 @@ extractor:
 
 ollama:
   base_url: "http://localhost:11434"
-  model: "gemma3"
+  model: "gemma3"               # Ollama debe tener gemma2b-it cargado o equivalente (o llama-2)
   temperature: 0.1
   top_p: 0.9
   repeat_penalty: 1.15
-  num_ctx: 8192
-  num_predict_short: 512         # consultas directas
-  num_predict_long: 2048         # análisis complejos
-  stop_tokens:
-    - "<end_of_turn>"
-    - "<eos>"
-  context_reserve_tokens: 500   # tokens reservados para instrucción + respuesta
+  num_ctx: 8192                 # ventajoso en M4/M5 con unificar contextos de ventana
+  num_predict_short: 512        # consultas directas (corto)
+  num_predict_long: 2048        # análisis complejos (largo)
+  stop_tokens:                  # token de fin para Gemma estándar en Ollama API generate endpoint
+    - "<end_of_turn>"           # recomendado; evita respuestas dobles
 
 qdrant:
-  host: "localhost"
-  port: 6333
-  collection: "legal_rag"
-  vector_size: 768               # sentence-transformers/paraphrase-multilingual-mpnet-base-v2
-  distance: "Cosine"
+  host: "localhost"             # Qdrant debe estar activo en http://localhost:6333
+  port: 6333                    # ver https://github.com/qdrant/qdrant#running-qdrant-in-docker o docker run qdrant/qdrant
+  collection: "legal_rag"       # colección única para todo el corpus jurídico mexicano
+  vector_size: 768              # ParaphraseMultilingualMPNet (sentence-transformers default)
+  distance: "Cosine"            # compatible con embeddings multilingüe
 
 embeddings:
   model: "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
-  layers: [1, 2, 3, 4]          # capas independientes por chunk
+  layers: [1, 2, 3, 4]          # capas independientes por chunk; se guardan en caché/embeddings
 
 reranking:
-  weight_cosine: 0.4
-  weight_bm25: 0.4
-  weight_kg: 0.2
-  top_k_retrieval: 20           # chunks recuperados antes del reranking
-  top_k_final: 3                # chunks entregados a Gemma 4
+  weight_cosine: 0.4            # normalizado a ~[0,1]; suma de pesos = 1.0 (ajustable según necesidad)
+  weight_bm25: 0.4              # lexical puro para queries con términos exactos o siglas legislativas
+  weight_kg: 0.2                # profundidad jerárquica normalizada; pondera nivel normativo en resultado final
 
-cache:
-  base_path: "~/.cache/legal_rag"
-  max_size_gb: 5
-  policy: "lru"
+cache:                          # persistencia LRU por directorio de caché local (evita llamadas repetidas)
+  base_path_absolute_required_by_setup_sh_omit_in_yaml_too: true         # ruta absoluta definida en setup.sh para evitar expandir ~/incorrectamente
+  max_size_gb: 5.0             # tamaño máximo recomendado; se aplica LRU si excede este valor
 
-corpus:
-  base_path: "./corpus"          # relativo a la raíz del proyecto
+corpus:                         # ubicación del corpus jurídico organizado por estado y nomenclatura
+  base_path_relative_ok_for_scripts_and_api_hardcoded_fallback_exists_true  # ./corpus relativo al proyecto; API hardcodea fallback sensible al caso si falla carga YAML
 
-api:
-  host: "0.0.0.0"
-  port: 8000
-  reload: false
+api:                            # configuración HTTP de FastAPI (host, port, reload)
+  host_env_var_optional_default_is_0.0.0.0                               # ver .env.example o resolver con variables de entorno en Python (.get()) + fallback seguro
+  port_env_var_optional_default_is_8000                                   # ver .env.example (o fallar a default si no existe env)
+  reload_from_project_file_or_false_if_missing                            # fallback seguro: False si no encuentra archivo config/reload.toml o similar
+
+retrieval:                      # parámetros de recuperación del módulo m11_context_generator.py
+  top_k_retrieval: 20           # número inicial de resultados vectoriales para aplicar BM25 + reranking híbrido
+  top_k_final: 3                # k final después del reranking; entrega lo mejor al LLM
+
+context_window_ollama:          # parámetros adicionales para adaptar el prompt a la ventana de contexto Ollama (m12)
+  context_reserve_tokens: 512   # tokens reservados en la ventana de contexto para system prompts, etc.
+
+# ============================================================
+#  Notas de despliegue y seguridad (.git ignoreado) — NO MODIFICAR AQUÍ
+# ============================================================
+# 1. El directorio .env debe contener CORS_ORIGINS para producción (ej.: ["http://n8n.local:5678"])
+#    API.py usa os.getenv("CORS_ORIGINS", "[]").replace(…).eval() si existe; sino, default seguro localhost/n8n.
+# 2. Rutas absolutas de caché se inyectan desde setup.sh en variables shell/Python: CACHE_PATH=~/Library/Caches/legal_rag o ~/.cache/legal_rag
+#    Nunca exponer rutas en logs ni commits al repo (aunque .gitignore protege).
