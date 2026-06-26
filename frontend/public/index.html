@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG Jurídico · Consulta de Legislación Mexicana con IA Local</title>
+  <meta name="description" content="Consulta leyes mexicanas de manera 100% local, privada y segura. Sistema RAG impulsado por Gemma 3, Qdrant y FastAPI.">
+  <link rel="stylesheet" href="../src/styles/global.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="container header-container">
+      <a href="#" class="logo">
+        <span>⚖️</span> RAG Jurídico
+      </a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="#inicio" class="active">Inicio</a></li>
+          <li><a href="#caracteristicas">Características</a></li>
+          <li><a href="#consola">Consola RAG</a></li>
+          <li><a href="#precios">Planes</a></li>
+        </ul>
+      </nav>
+      <div>
+        <a href="#consola" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.9rem;">Probar Consola</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero" id="inicio">
+    <div class="container">
+      <div class="hero-badge">100% Local & Privado</div>
+      <h1>Inteligencia Artificial para la<br><span style="background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Legislación Mexicana</span></h1>
+      <p>Consulta leyes federales y estatales al instante. RAG Jurídico corre localmente en tu equipo para garantizar máxima seguridad y cero costos de nube.</p>
+      <div class="hero-actions">
+        <a href="#consola" class="btn btn-primary">Iniciar Consulta</a>
+        <a href="#precios" class="btn btn-secondary">Ver Planes</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features" id="caracteristicas">
+    <div class="container">
+      <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+        <h2 style="font-size: 2.2rem; margin-bottom: 12px;">¿Por qué RAG Jurídico?</h2>
+        <p style="color: var(--text-secondary);">Diseñado específicamente para abogados, despachos y departamentos legales en México.</p>
+      </div>
+      
+      <div class="features-grid">
+        <!-- Card 1 -->
+        <div class="glass-panel feature-card">
+          <div class="feature-icon">🔒</div>
+          <h3>Privacidad Absoluta</h3>
+          <p>Tus consultas e información legal nunca salen de tu MacBook. Funciona sin conexión a internet ni llamadas a APIs externas.</p>
+        </div>
+        <!-- Card 2 -->
+        <div class="glass-panel feature-card">
+          <div class="feature-icon">📚</div>
+          <h3>Corpus Inteligente</h3>
+          <p>Soporte para Constitución Federal (CPEUM), códigos civiles y penales estatales. Citas directas al artículo correspondiente.</p>
+        </div>
+        <!-- Card 3 -->
+        <div class="glass-panel feature-card">
+          <div class="feature-icon">⚡</div>
+          <h3>Velocidad y Precisión</h3>
+          <p>Búsqueda híbrida (Semántica vectorial + BM25) combinada con Reranking para respuestas exactas sin alucinaciones.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chat Console Section -->
+  <section class="chat-section" id="consola">
+    <div class="container">
+      <div style="text-align: center; max-width: 600px; margin: 0 auto 40px;">
+        <h2 style="font-size: 2.2rem; margin-bottom: 12px;">Consola de Consulta Interactiva</h2>
+        <p style="color: var(--text-secondary);">Realiza preguntas a tu corpus legislativo y obtén respuestas con citas estructuradas en tiempo real.</p>
+      </div>
+      
+      <!-- Componente Chatbot -->
+      <div id="chatbot-container"></div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section class="pricing" id="precios">
+    <div class="container">
+      <div class="pricing-header">
+        <h2>Planes Flexibles</h2>
+        <p>Selecciona la licencia ideal para tu despacho o empresa, procesada de forma segura mediante Stripe.</p>
+      </div>
+
+      <div class="pricing-grid" id="pricing-grid-container">
+        <!-- Renderizado dinámico de planes -->
+        <div class="glass-panel pricing-card">
+          <h3>Plan Básico</h3>
+          <p style="color: var(--text-secondary);">Para abogados independientes</p>
+          <div class="plan-price">$100<span>MXN</span></div>
+          <ul class="plan-features">
+            <li>1 Usuario activo</li>
+            <li>Acceso a Corpus Federal</li>
+            <li>Consultas en modo corto</li>
+            <li>Soporte comunitario</li>
+          </ul>
+          <button class="btn btn-secondary checkout-btn" data-plan-id="plan1">Adquirir Plan</button>
+        </div>
+
+        <div class="glass-panel pricing-card popular">
+          <div class="popular-badge">Recomendado</div>
+          <h3>Plan Profesional</h3>
+          <p style="color: var(--text-secondary);">Para despachos medianos</p>
+          <div class="plan-price">$300<span>MXN</span></div>
+          <ul class="plan-features">
+            <li>Hasta 5 usuarios</li>
+            <li>Corpus Federal y 3 Estados</li>
+            <li>Consultas cortas y largas</li>
+            <li>Soporte técnico prioritario</li>
+          </ul>
+          <button class="btn btn-primary checkout-btn" data-plan-id="plan3">Adquirir Plan</button>
+        </div>
+
+        <div class="glass-panel pricing-card">
+          <h3>Plan Corporativo</h3>
+          <p style="color: var(--text-secondary);">Para grandes firmas y corporativos</p>
+          <div class="plan-price">$600<span>MXN</span></div>
+          <ul class="plan-features">
+            <li>Usuarios ilimitados</li>
+            <li>Acceso a todo el Corpus</li>
+            <li>API y Webhooks personalizados</li>
+            <li>Despliegue dedicado</li>
+          </ul>
+          <button class="btn btn-secondary checkout-btn" data-plan-id="plan6">Adquirir Plan</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 RAG Jurídico · Construido localmente con Gemma 3 y FastAPI. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { ChatbotComponent } from '../src/components/chatbot.js';
+    import { ApiService } from '../src/services/api.js';
+
+    // Inicializar chatbot
+    document.addEventListener('DOMContentLoaded', () => {
+      new ChatbotComponent('chatbot-container');
+      setupStripeCheckout();
+    });
+
+    // Configurar Stripe Checkout interactivo para los botones de planes
+    function setupStripeCheckout() {
+      const container = document.getElementById('pricing-grid-container');
+      container.addEventListener('click', async (e) => {
+        if (e.target.classList.contains('checkout-btn')) {
+          const planId = e.target.getAttribute('data-plan-id');
+          const originalText = e.target.innerText;
+          
+          try {
+            e.target.disabled = true;
+            e.target.innerHTML = '<div class="loading-spinner" style="margin: 0 auto;"></div>';
+            
+            // Iniciar pasarela
+            const { url } = await ApiService.iniciarCheckout(planId);
+            window.location.href = url; // Redirigir a Stripe Checkout
+          } catch (err) {
+            alert(`Error al procesar el pago: ${err.message}`);
+            e.target.disabled = false;
+            e.target.innerText = originalText;
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>

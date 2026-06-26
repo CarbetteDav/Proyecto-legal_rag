@@ -1,185 +1,78 @@
-# RAG Jurídico · Gemma 4 + Ollama
+# RAG Jurídico · Gemma 3 + Ollama + Stripe + Cloudflare
 
-Sistema local de consulta de legislación mexicana.  
-**MacBook Air M5 · 16 GB RAM · Sin dependencias de nube.**
-
----
-
-## Instalación desde cero
-
-```bash
-# 1. Clona o descarga la carpeta del proyecto
-cd legal_rag
-
-# 2. Ejecuta el setup automático (instala todo)
-bash setup.sh
-```
-
-El script instala dependencias Python, descarga el modelo Gemma 4,  
-levanta Qdrant en Docker y crea la colección con índices.
+Sistema local y seguro de consulta de legislación mexicana.  
+**MacBook Air/Pro · 16 GB RAM · Sin dependencias de nube.**
 
 ---
 
-## Estructura del proyecto
+## Nueva Estructura del Proyecto
+
+El proyecto está organizado según estándares arquitectónicos modernos para separar responsabilidades de manera limpia:
 
 ```
 legal_rag/
-├── corpus/
-│   ├── federal/
-│   │   └── CPEUM/
-│   │       └── CPEUM_fuente.pdf
-│   ├── puebla/
-│   │   ├── CPCEP/
-│   │   │   └── CPCEP_fuente.pdf
-│   │   └── CPEP/
-│   │       └── CPEP_fuente.pdf
-│   └── <estado>/
-│       └── <NOMENCLATURA>/
-│           └── <NOMENCLATURA>_fuente.pdf
+├── backend/                 # Capa de lógica y API (FastAPI)
+│   ├── config/              # Configuración (settings.yaml)
+│   ├── modules/             # Procesamiento (api.py, extractor, ollama, payments)
+│   ├── corpus/              # Leyes locales y federales en PDF
+│   ├── requirements.txt     # Dependencias de Python
+│   └── setup.sh             # Inicializador automático del backend
 │
-├── modules/
-│   ├── m00_extractor.py        ← Extrae PDF/DOCX/URL
-│   ├── m11_context_generator.py ← RAG: Vector+BM25+Reranking
-│   ├── m12_ollama_adapter.py   ← Prompt Gemma 4 + Guardrails
-│   ├── m13_cache_manager.py    ← Caché en disco
-│   └── api.py                  ← API REST (FastAPI)
+├── frontend/                # Interfaz de usuario (Landing Page + Consola RAG)
+│   ├── public/              # Archivos HTML estáticos e integración Stripe
+│   └── src/                 # Lógica (JS, CSS y componentes modulares)
 │
-├── config/
-│   └── settings.yaml           ← Configuración central
+├── infra/                   # Orquestación de infraestructura (DevOps)
+│   ├── docker/              # Dockerfiles de construcción
+│   └── docker-compose.yml   # Configuración de Docker para Qdrant y API
 │
-├── docs/
-│   └── arquitectura/
-│       └── legal_rag_gemma4_ollama.md
+├── docs/                    # Documentación del proyecto
+│   ├── api/                 # Referencia de rutas FastAPI
+│   ├── setup/               # Guía de instalación y configuración
+│   └── architecture/        # Guía de arquitectura del sistema
 │
-├── requirements.txt
-├── setup.sh
-└── README.md
+├── scripts/                 # Scripts de utilidad
+│   ├── seed_data.py         # Carga de datos semilla de prueba
+│   └── backup.sh            # Copias de seguridad de datos vectoriales
+│
+└── tests/                   # Suite de pruebas automatizadas
+    ├── unit/                # Pruebas unitarias
+    └── integration/         # Pruebas de integración
 ```
 
 ---
 
-## Uso diario
+## Guía de Inicio Rápido
 
-### 1. Iniciar servicios
+Para una explicación completa del despliegue y configuración, consulta la [Guía de Setup](docs/setup/setup_guide.md).
 
+### 1. Iniciar Base de Datos Vectorial (Qdrant)
 ```bash
-# Terminal 1: Modelo local
-ollama serve
-
-# Terminal 2: API
-cd modules
-python api.py
+docker run -d \
+  --name qdrant_legal \
+  -p 6333:6333 \
+  -v "$(pwd)/infra/qdrant_storage:/qdrant/storage" \
+  qdrant/qdrant:latest
 ```
 
-API disponible en: `http://localhost:8000`  
-Documentación interactiva: `http://localhost:8000/docs`
-
----
-
-### 2. Agregar una ley nueva
-
-Coloca el PDF en la carpeta correcta:
-
-```
-corpus/puebla/CPCEP/CPCEP_fuente.pdf
-```
-
-Luego ingestala:
-
+### 2. Iniciar el Backend FastAPI
 ```bash
-curl -X POST http://localhost:8000/ingestar \
-  -H "Content-Type: application/json" \
-  -d '{
-    "fuente": "corpus/puebla/CPCEP/CPCEP_fuente.pdf"
-  }'
+cd backend
+pip install -r requirements.txt
+python -m uvicorn modules.api:app --reload
 ```
 
-El sistema detecta automáticamente nomenclatura y estado desde la ruta.
-
----
-
-### 3. Hacer una consulta
-
+### 3. Servir el Frontend
 ```bash
-curl -X POST http://localhost:8000/consulta \
-  -H "Content-Type: application/json" \
-  -d '{
-    "pregunta": "¿Cuáles son los plazos para contestar una demanda civil?",
-    "estado": "puebla",
-    "nomenclatura": "CPCEP",
-    "modo": "corto"
-  }'
+cd frontend/public
+python3 -m http.server 3000
 ```
-
-**Respuesta:**
-
-```json
-{
-  "pregunta": "¿Cuáles son los plazos para contestar una demanda civil?",
-  "respuesta": "Según el CPCEP, Artículo 272...",
-  "citas": ["Artículo 272"],
-  "valido": true,
-  "advertencia": null,
-  "chunks_usados": 3
-}
-```
+Abre tu navegador en `http://localhost:3000`.
 
 ---
 
-### 4. Listar corpus disponible
+## Documentación Completa
 
-```bash
-curl http://localhost:8000/corpus
-```
-
----
-
-## Nomenclatura de estados y leyes
-
-| Estado | Carpeta | Ejemplo de ley |
-|--------|---------|----------------|
-| Federal | `federal/` | `CPEUM`, `CCF`, `LFT` |
-| Puebla | `puebla/` | `CPCEP`, `CPEP`, `CCP` |
-| CDMX | `cdmx/` | `CPCCDMX`, `CPCDMX` |
-| Jalisco | `jalisco/` | `CPCJ`, `CPJ` |
-
-**Regla:** estado en minúsculas, nomenclatura en MAYÚSCULAS.
-
----
-
-## Integración con n8n
-
-1. Nodo: **HTTP Request**
-2. Método: `POST`
-3. URL: `http://localhost:8000/consulta`
-4. Body (JSON):
-
-```json
-{
-  "pregunta": "{{ $json.pregunta }}",
-  "estado": "puebla",
-  "nomenclatura": "CPCEP"
-}
-```
-
-5. La respuesta llega en `$.respuesta` con citas verificadas.
-
----
-
-## Modos de consulta
-
-| Modo | `num_predict` | Uso recomendado |
-|------|---------------|-----------------|
-| `corto` | 512 tokens | Consultas directas, artículos específicos |
-| `largo` | 2048 tokens | Análisis complejos, comparaciones |
-
----
-
-## Solución de problemas
-
-| Problema | Solución |
-|----------|----------|
-| `Connection refused :11434` | Ejecuta `ollama serve` en otra terminal |
-| `Connection refused :6333` | Ejecuta `docker start qdrant_legal` |
-| Respuesta vacía | Verifica que el corpus esté ingestado |
-| Citas no verificadas | El guardrail actúa automáticamente; revisa el corpus |
+- [Arquitectura del Sistema](docs/architecture/architecture_guide.md)
+- [Referencia de Rutas de la API](docs/api/routes.md)
+- [Instalación desde Cero](docs/setup/setup_guide.md)
